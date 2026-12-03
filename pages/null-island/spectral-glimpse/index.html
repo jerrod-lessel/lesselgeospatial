@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spectral Glimpse - a postmortem | LGeo</title>
+<meta name="description" content="My NBR was secretly NDMI, and then NASA retired my satellite. A short postmortem on two quiet bugs in Spectral Glimpse and how they got fixed.">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="logo">
+      <img src="/apple-touch-icon.png" alt="LGeo" class="logo-icon" onerror="this.style.display='none'">
+      <span class="logo-text">
+        <span class="logo-line1"><span class="green">L</span>essel</span>
+        <span class="logo-line2"><span class="green">Geo</span>spatial Labs</span>
+      </span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="/#projects">Projects</a></li>
+      <li><a href="/#about">About</a></li>
+      <li><a href="/pages/geoganda/">Geoganda</a></li>
+      <li><a href="https://github.com/jerrod-lessel" target="_blank">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/jerrod-lessel-18023875/" target="_blank">Contact</a></li>
+    </ul>
+    <button class="nav-toggle" aria-label="Toggle menu">&#9776;</button>
+  </nav>
+
+  <main class="postmortem">
+
+    <section class="section pm-hero">
+      <div class="section-label">Null Island / Postmortem</div>
+      <span class="pm-chip" style="color: var(--green); border-color: rgba(29,158,117,0.45);">Patched</span>
+      <h1 class="pm-title">Spectral Glimpse</h1>
+      <p class="pm-hook">The satellite retired and nobody told my pipeline.</p>
+
+      <figure class="pm-figure">
+        <img class="pm-hero-img" src="../../../assets/img/card-spectral.png" alt="Spectral Glimpse after the fixes: NOAA-20 NDVI over Prunedale with the point readout and dials.">
+      </figure>
+    </section>
+
+    <article class="section pm-prose" style="padding-top:0;">
+      <p class="pm-dek">Or: two bugs that never threw a single error, and why a green checkmark isn't the same thing as working.</p>
+
+      <p>Unlike Verdant Drift, this one didn't die. Spectral Glimpse is still live. But it was quietly wrong in two different ways for a while, and I think how that happened is worth writing down. Stick with me, it's a short one.</p>
+
+      <h2>Bug #1: my NBR was secretly NDMI &#129318;</h2>
+      <p>Spectral Glimpse launched with six indices, and one of them was NBR, the Normalized Burn Ratio. NBR compares near-infrared to shortwave infrared around 2.2 &micro;m (SWIR2). Great for fire.</p>
+      <p>Small problem. The 500 m VIIRS bands I use stop at I3, which sits at 1.61 &micro;m. That's SWIR1. So my code did the only thing it could and used I3 for both NBR <em>and</em> NDMI. Same bands, same math, same number.</p>
+      <p>Which meant two cards on the screen always showed identical values with two completely different interpretations. A reading of 0.3 was "moist, well-watered vegetation" on one card and "sparse or stressed vegetation" on the one right next to it. Both of them, confidently.</p>
+      <p>The fix wasn't clever. I deleted NBR. Five honest indices beat six where one is just a different hat on the same index.</p>
+
+      <h2>Bug #2: NASA retired my satellite &#128752;</h2>
+      <p>I opened the app in December and the newest data was from November 1. That's weird for something that updates every 8 days.</p>
+      <p>Turns out NASA stopped delivering Suomi NPP data on November 2, 2026, and Suomi NPP is the "NPP" in VNP09H1, the product my pipeline pulls. Since then, every 8 days my job woke up, searched for new data, found nothing, and reported... <strong>Succeeded</strong>. Technically true. Nothing crashed. It just had nothing to do, and it did that perfectly for a month.</p>
+      <p>The fix was mostly one line. The same VIIRS instrument also flies on NOAA-20, and its version of the product (VJ109H1) uses the same bands and the same file format. I tested one tile in Colab before touching anything live, swapped the product name, and the map jumped forward to November 9.</p>
+      <p>While I was in there I found a sneakier one. NASA publishes each composite about two weeks after it starts, and my pipeline only looked back 16 days. Depending on timing, a composite could get published between two runs and fall out of the window forever. Now it looks back 40 days and skips anything it already has.</p>
+
+      <h2>The blooper reel &#127916;</h2>
+      <div class="pm-log">
+        <p><strong>The $3.32 mystery.</strong> A project built to cost zero dollars was charging me about three bucks a month. The culprit was 50 copies of my 500 MB container image, about 25 GB, sitting in storage. Every commit rebuilds the image, including README typo fixes. I am apparently very committed to typo fixes.</p>
+        <p><strong>The near miss.</strong> The obvious cleanup rule was "keep the newest 2 images." Then I checked which image the pipeline was actually running, and it was a build from May. That rule would have deleted the pipeline's own engine. Checking first: highly recommended.</p>
+      </div>
+
+      <h2>What I took away from it</h2>
+      <blockquote class="pm-crux">"Succeeded" means nothing crashed. It doesn't mean the data is fresh, or right.</blockquote>
+      <p>Neither bug ever threw an error. One was a physics problem hiding in plain sight, and the other was a satellite that clocked out without telling anyone. Both looked totally fine until someone actually read the numbers and the dates.</p>
+      <p>So now the about panel says where the data comes from, which satellite, and how old the newest layer usually is. And while I had the hood open, I gave the whole thing a glow-up. The satellite data is finally painted across the map instead of hiding behind a click. Silver linings. &#127793;</p>
+
+      <hr class="pm-rule">
+      <p class="pm-colophon">Stack: NASA VIIRS (Suomi NPP, now NOAA-20), earthaccess, rasterio, Cloud Run, Cloudflare R2, Leaflet.<br>Cause of near-death: physics, and a satellite retirement party I wasn't invited to.</p>
+    </article>
+
+    <section class="section pm-receipts" style="padding-top:0;">
+      <h2 class="pm-h2">The receipts</h2>
+      <p style="font-size:14.5px;line-height:1.9;color:var(--text-mid);">It's live and still updating every 8 days. The README explains the satellite handoff and why there's no NBR.</p>
+      <div class="pm-btn-row">
+        <a class="pm-btn pm-btn--primary" href="https://spectral-glimpse.pages.dev/" target="_blank" rel="noopener">Open Spectral Glimpse</a>
+        <a class="pm-btn" href="https://github.com/jerrod-lessel/spectral_glimpse" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          Code on GitHub
+        </a>
+      </div>
+    </section>
+
+    <section class="section pm-closer" style="padding-top:0;">
+      <span class="pm-label">What this demonstrates</span>
+      <p>Keeping a live satellite pipeline honest: catching a band-physics error, migrating to a successor satellite after a mission retirement, closing a data-latency gap, and cleaning up cloud costs without breaking production.</p>
+      <p class="pm-kicker">The pipeline never failed. That was the problem.</p>
+    </section>
+
+    <section class="section pm-prose" style="padding-top:0;">
+      <p style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted);">Also on Null Island: <a href="../verdant-drift/">Verdant Drift, the detector that lied</a></p>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <span class="footer-copy">Spatial analysis for a surprisingly spacious world.</span>
+    <ul class="social-links">
+      <li><a href="https://www.linkedin.com/in/jerrod-lessel-18023875/" target="_blank">LinkedIn</a></li>
+      <li><a href="https://github.com/jerrod-lessel" target="_blank">GitHub</a></li>
+      <li><a href="https://www.jerrodlessel.com/" target="_blank">JerrodLessel.com</a></li>
+    </ul>
+  </footer>
+
+  <script>
+    document.querySelector('.nav-toggle').addEventListener('click', () => {
+      document.querySelector('.nav-links').classList.toggle('open');
+    });
+  </script>
+
+</body>
+</html>
