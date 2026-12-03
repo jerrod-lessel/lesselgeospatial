@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Null Island | LGeo</title>
+<meta name="description" content="Honest postmortems on the projects I stopped and the bugs I caught.">
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+  .ni-list { max-width: 700px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.2rem; }
+  .ni-entry {
+    display: grid; grid-template-columns: 220px 1fr; gap: 1.4rem; align-items: center;
+    padding: 1.1rem; border: 0.5px solid var(--border-mid);
+    text-decoration: none; color: inherit; transition: border-color .15s;
+  }
+  .ni-entry:hover { border-color: var(--green); }
+  .ni-entry img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; }
+  .ni-entry h2 { font-family: var(--font-serif); font-weight: 300; font-size: 1.6rem; color: var(--text); margin: 0.6rem 0 0.2rem; }
+  .ni-entry .ni-hook { font-family: var(--font-serif); font-style: italic; color: var(--text-mid); margin: 0 0 0.6rem; }
+  .ni-entry .ni-sum { font-size: 13.5px; line-height: 1.7; color: var(--text-mid); margin: 0; }
+  .ni-entry .ni-read { display: inline-block; margin-top: 0.7rem; font-family: var(--font-mono); font-size: 12px; color: var(--green); }
+  .pm-chip--patched { color: var(--green); border-color: rgba(29,158,117,0.45); }
+  @media (max-width: 640px) { .ni-entry { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="logo">
+      <img src="/apple-touch-icon.png" alt="LGeo" class="logo-icon" onerror="this.style.display='none'">
+      <span class="logo-text">
+        <span class="logo-line1"><span class="green">L</span>essel</span>
+        <span class="logo-line2"><span class="green">Geo</span>spatial Labs</span>
+      </span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="/#projects">Projects</a></li>
+      <li><a href="/#about">About</a></li>
+      <li><a href="/pages/geoganda/">Geoganda</a></li>
+      <li><a href="https://github.com/jerrod-lessel" target="_blank">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/jerrod-lessel-18023875/" target="_blank">Contact</a></li>
+    </ul>
+    <button class="nav-toggle" aria-label="Toggle menu">&#9776;</button>
+  </nav>
+
+  <main class="postmortem">
+
+    <section class="section pm-hero">
+      <div class="section-label">Null Island / 0&deg;N 0&deg;E</div>
+      <h1 class="pm-title">Null Island</h1>
+      <p class="pm-hook">Here be dragons.</p>
+    </section>
+
+    <section class="section pm-prose" style="padding-top:0;">
+      <p class="pm-dek">Honest postmortems on the projects I stopped and the bugs I caught, named for the spot at 0,0 where bad coordinates tend to wash ashore.</p>
+    </section>
+
+    <section class="section" style="padding-top:0;">
+      <div class="ni-list">
+
+        <a class="ni-entry" href="spectral-glimpse/">
+          <img src="../../assets/img/card-spectral.png" alt="" loading="lazy">
+          <div>
+            <span class="pm-chip pm-chip--patched">Patched</span>
+            <h2>Spectral Glimpse</h2>
+            <p class="ni-hook">The satellite retired and nobody told my pipeline.</p>
+            <p class="ni-sum">My NBR was secretly NDMI, then NASA stopped delivering Suomi NPP data and my pipeline spent a month reporting "Succeeded" on nothing.</p>
+            <span class="ni-read">Read the postmortem &rarr;</span>
+          </div>
+        </a>
+
+        <a class="ni-entry" href="verdant-drift/">
+          <img src="verdant-drift/verdant-drift-hero.png" alt="" loading="lazy">
+          <div>
+            <span class="pm-chip">Stopped</span>
+            <h2>Verdant Drift</h2>
+            <p class="ni-hook">The detector that lied.</p>
+            <p class="ni-sum">An unsupervised disturbance detector that beat automated dNBR, then turned out to be part drought thermometer. So I stopped it.</p>
+            <span class="ni-read">Read the postmortem &rarr;</span>
+          </div>
+        </a>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <span class="footer-copy">Spatial analysis for a surprisingly spacious world.</span>
+    <ul class="social-links">
+      <li><a href="https://www.linkedin.com/in/jerrod-lessel-18023875/" target="_blank">LinkedIn</a></li>
+      <li><a href="https://github.com/jerrod-lessel" target="_blank">GitHub</a></li>
+      <li><a href="https://www.jerrodlessel.com/" target="_blank">JerrodLessel.com</a></li>
+    </ul>
+  </footer>
+
+  <script>
+    document.querySelector('.nav-toggle').addEventListener('click', () => {
+      document.querySelector('.nav-links').classList.toggle('open');
+    });
+  </script>
+
+</body>
+</html>
